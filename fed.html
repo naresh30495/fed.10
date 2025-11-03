@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Feedback App (React + Redux Toolkit)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React, ReactDOM, Redux Toolkit, React-Redux -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@reduxjs/toolkit@2.2.3/dist/redux-toolkit.umd.js" crossorigin></script>
+    <script src="https://unpkg.com/react-redux@8.1.3/dist/react-redux.js" crossorigin></script>
+
+    <!-- Babel for JSX support -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+
+  <body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-6">
+    <div id="root" class="w-full max-w-md"></div>
+
+    <script type="text/babel">
+      const { configureStore, createSlice } = RTK;
+      const { Provider, useDispatch, useSelector } = ReactRedux;
+      const { useState } = React;
+
+      // 🧠 Redux Slice
+      const feedbackSlice = createSlice({
+        name: "feedback",
+        initialState: { entries: [] },
+        reducers: {
+          addFeedback: (state, action) => {
+            state.entries.push(action.payload);
+          },
+        },
+      });
+
+      const { addFeedback } = feedbackSlice.actions;
+
+      const store = configureStore({
+        reducer: { feedback: feedbackSlice.reducer },
+      });
+
+      // 📝 Feedback Form
+      function FeedbackForm() {
+        const [rating, setRating] = useState("");
+        const [comment, setComment] = useState("");
+        const [error, setError] = useState("");
+        const dispatch = useDispatch();
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          if (!rating) {
+            setError("⚠️ Please select a rating before submitting.");
+            return;
+          }
+          dispatch(addFeedback({ id: Date.now(), rating, comment }));
+          setRating("");
+          setComment("");
+          setError("");
+        };
+
+        return (
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white p-6 rounded-lg shadow-md mb-6"
+          >
+            <h2 className="text-2xl font-semibold text-blue-600 mb-4">
+              Feedback Form
+            </h2>
+
+            <div className="mb-4">
+              <label className="block text-gray-700 font-medium mb-2">
+                Rating (1–5):
+              </label>
+              <div className="flex space-x-4">
+                {[1, 2, 3, 4, 5].map((num) => (
+                  <label key={num} className="flex items-center space-x-1">
+                    <input
+                      type="radio"
+                      name="rating"
+                      value={num}
+                      checked={rating === num.toString()}
+                      onChange={(e) => setRating(e.target.value)}
+                      className="text-blue-500"
+                    />
+                    <span>{num}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-gray-700 font-medium mb-2">
+                Comment (optional):
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 focus:outline-blue-400"
+                rows="3"
+                placeholder="Write your feedback here..."
+              ></textarea>
+            </div>
+
+            {error && <p className="text-red-500 mb-2">{error}</p>}
+
+            <button
+              type="submit"
+              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
+            >
+              Submit Feedback
+            </button>
+          </form>
+        );
+      }
+
+      // 📋 Feedback List
+      function FeedbackList() {
+        const feedbacks = useSelector((state) => state.feedback.entries);
+
+        return (
+          <div className="bg-white p-6 rounded-lg shadow-md">
+            <h2 className="text-2xl font-semibold text-blue-600 mb-4">
+              Submitted Feedback
+            </h2>
+
+            {feedbacks.length === 0 ? (
+              <p className="text-gray-600">No feedback submitted yet.</p>
+            ) : (
+              <ul className="space-y-3">
+                {feedbacks.map((fb) => (
+                  <li
+                    key={fb.id}
+                    className="border border-gray-200 rounded-lg p-3 bg-gray-50"
+                  >
+                    <p className="font-medium text-gray-800">
+                      ⭐ Rating: <span className="text-blue-600">{fb.rating}</span>
+                    </p>
+                    {fb.comment && (
+                      <p className="text-gray-700 mt-1">{fb.comment}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      }
+
+      // 🧩 Main App
+      function App() {
+        return (
+          <div className="min-h-screen flex flex-col items-center">
+            <h1 className="text-3xl font-bold text-blue-700 mb-6">
+              Redux Toolkit Feedback App
+            </h1>
+            <FeedbackForm />
+            <FeedbackList />
+          </div>
+        );
+      }
+
+      // 🚀 Render App
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(
+        <Provider store={store}>
+          <App />
+        </Provider>
+      );
+    </script>
+  </body>
+</html>
